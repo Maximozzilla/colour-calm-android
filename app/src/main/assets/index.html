@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>NoPop Colour Calm</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:Roboto,"Segoe UI",Arial,sans-serif;background:linear-gradient(180deg,#f6ecff,#e3d4fb 55%,#cdb4f2);color:#3b2660;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#app{height:100%;max-width:560px;margin:0 auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.hidden{display:none!important}.badge{background:#7c4db4;color:#fff;font-weight:800;letter-spacing:.14em;font-size:11px;padding:5px 12px;border-radius:999px}
+h1{margin:10px 0 0;text-align:center;font-size:42px;color:#4a2b7a}.tag{text-align:center;color:#c2185b;font-weight:700;margin:4px 0}.sub{text-align:center;color:#6a5590;margin:0 0 12px;font-size:14px}
+#menu{overflow-y:auto}
+#gallery{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sceneCard{background:#fff;border-radius:18px;padding:10px;box-shadow:0 6px 16px rgba(74,43,122,.18);cursor:pointer;text-align:center}
+.sceneCard svg{width:100%;height:auto;border-radius:12px;background:#fff}
+.sceneCard .name{font-weight:800;margin-top:6px}.sceneCard .prog{font-size:12.5px;color:#8a76ad}
+#topbar{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+#hud{margin-left:auto;background:rgba(59,38,96,.75);color:#fff;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;opacity:.9}
+.tbtn{min-width:48px;min-height:48px;border-radius:12px;border:0;background:rgba(255,255,255,.75);color:#4a2b7a;font-size:14px;font-weight:700;padding:0 10px}
+#canvasWrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+#canvasWrap svg{width:100%;max-height:100%;background:#fff;border-radius:18px;box-shadow:0 8px 22px rgba(74,43,122,.22)}
+.region{stroke:#3b2660;stroke-width:2.2;stroke-linejoin:round;cursor:pointer}
+#palette{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin-top:8px}
+.swatch{aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.9);box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;min-height:36px}
+.swatch.on{outline:3px solid #3b2660;transform:scale(1.12)}
+#msg{min-height:22px;text-align:center;font-size:13.5px;color:#6a3fa0;font-weight:600;margin-top:4px}
+#controls{display:flex;gap:6px;margin-top:4px}#controls button{flex:1;background:#7c4db4;color:#fff}
+.big{width:100%;padding:16px;font-size:20px;font-weight:800;border:0;border-radius:16px;background:#c2185b;color:#fff;box-shadow:0 5px 0 #8e0f42;min-height:56px}
+.ghost{width:100%;padding:13px;font-size:16px;font-weight:700;border-radius:14px;border:2px solid #b79ce0;background:transparent;color:#4a2b7a;margin-top:10px;min-height:50px}
+.end{text-align:center}.stars{font-size:44px;letter-spacing:6px;color:#f4b400}
+</style></head><body><div id="app">
+<div id="menu">
+ <div style="text-align:center"><span class="badge">NOPOP · AD-FREE GAMES AND APPS</span></div>
+ <h1>🎨 Colour Calm</h1><p class="tag">No ads. No popups. Just play.</p>
+ <p class="sub">Pick a picture, pick a colour, tap to fill.<br>No timers, no wrong answers — just calm.</p>
+ <div id="gallery"></div>
+ <p class="sub" style="margin-top:14px">Your colouring saves on this device automatically.</p>
+</div>
+
+<div id="game" class="hidden" style="display:flex;flex-direction:column;height:100%">
+ <div id="topbar"><button class="tbtn" id="menuBtn">‹ Pictures</button>
+  <button class="tbtn" id="soundBtn">🔊</button>
+  <div id="hud">0%</div></div>
+ <div id="canvasWrap"></div>
+ <div id="palette"></div>
+ <div id="msg"></div>
+ <div id="controls">
+  <button class="tbtn" id="undoBtn">↩ Undo</button>
+  <button class="tbtn" id="clearBtn">🧽 Clear</button>
+  <button class="tbtn" id="saveBtn">⬇ Save picture</button>
+ </div>
+</div>
+
+<div id="end" class="hidden end">
+ <div style="text-align:center;margin-top:30px"><span class="badge">NOPOP</span></div>
+ <h1>🌈 Picture complete!</h1><div class="stars">★★★</div>
+ <p class="sub" id="endStats"></p>
+ <button class="big" id="keepBtn">🎨 &nbsp;Keep colouring it</button>
+ <button class="ghost" id="endMenuBtn">‹ Choose another picture</button>
+</div>
+</div>
+<script>
+"use strict";
+/* ---------- core (pure, testable) ---------- */
+var PALETTE=["#ef476f","#f78c6b","#ffd166","#f4e04d","#a7c957","#06d6a0","#2a9d8f","#118ab2",
+ "#4361ee","#7b2cbf","#c77dff","#ff8fab","#ff5d8f","#e07a5f","#bc6c25","#606c38",
+ "#90e0ef","#caf0f8","#b7e4c7","#ffe5ec","#e0aaff","#9d4edd","#5a189a","#ffffff",
+ "#8d6e63","#5d4037","#9e9e9e","#424242","#000000","#fdf0d5","#f1fa8c","#64dfdf"];
+function R(x,y,w,h,rx){return {t:"rect",x:x,y:y,w:w,h:h,rx:rx||0};}
+function C(cx,cy,r){return {t:"circle",cx:cx,cy:cy,r:r};}
+function E(cx,cy,rx,ry,rot){return {t:"ellipse",cx:cx,cy:cy,rx:rx,ry:ry,rot:rot||0};}
+function P(pts){return {t:"polygon",pts:pts};}
+function PATH(d){return {t:"path",d:d};}
+function mandala(){
+  var s=[R(0,0,400,400),C(200,200,185),C(200,200,150)];
+  for(var i=0;i<12;i++){var a=i*Math.PI/6;
+    s.push(E(200+118*Math.cos(a),200+118*Math.sin(a),34,18,i*30));}
+  s.push(C(200,200,82));
+  for(var j=0;j<8;j++){var b=j*Math.PI/4;
+    s.push(E(200+56*Math.cos(b),200+56*Math.sin(b),24,13,j*45));}
+  s.push(C(200,200,30),C(200,200,14));
+  return s;
+}
+var SCENES=[
+ {id:"sunset",name:"Sunset Cove",emoji:"🌅",shapes:[
+   R(0,0,400,150),R(0,150,400,60),C(200,175,52),R(0,210,400,90),R(0,300,400,100),
+   P("150,262 250,262 228,292 172,292"),P("196,262 196,196 240,262"),P("188,262 188,212 156,262"),
+   C(70,60,20),C(105,48,15),C(320,55,18),E(90,345,55,16),E(320,360,62,18)]},
+ {id:"reef",name:"Reef Fish",emoji:"🐠",shapes:[
+   R(0,0,400,320),R(0,320,400,80),
+   E(190,200,105,68),P("285,200 355,140 355,260"),E(150,200,26,62),E(205,200,22,64),
+   C(125,182,13),P("170,138 215,100 240,142"),P("175,262 215,300 238,260"),
+   C(70,90,14),C(100,55,10),C(330,80,12),C(355,45,8),
+   PATH("M40,400 C25,330 55,300 40,240 L62,240 C72,300 50,335 66,400 Z"),
+   PATH("M345,400 C360,335 330,305 348,250 L368,252 C360,308 382,340 372,400 Z"),
+   E(120,362,34,16),E(270,368,40,15)]},
+ {id:"garden",name:"Garden Flower",emoji:"🌸",shapes:[
+   R(0,0,400,300),R(0,300,400,100),C(340,58,34),
+   E(200,78,34,52),E(200,212,34,52),E(133,145,52,34),E(267,145,52,34),
+   E(153,98,44,30,-45),E(247,98,44,30,45),E(153,192,44,30,45),E(247,192,44,30,-45),
+   C(200,145,40),R(192,240,16,105,8),E(152,300,42,18,-30),E(250,322,42,18,30),
+   E(72,120,26,16,-35),E(112,120,26,16,35),C(92,128,9)]},
+ {id:"rocket",name:"Rocket Trip",emoji:"🚀",shapes:[
+   R(0,0,400,400),C(60,60,7),C(340,45,6),C(300,120,5),C(45,170,5),C(360,210,7),C(80,300,6),
+   PATH("M200,40 C245,95 252,170 240,250 L160,250 C148,170 155,95 200,40 Z"),
+   C(200,150,34),C(200,150,20),R(160,225,80,25),
+   P("160,205 108,285 162,262"),P("240,205 292,285 238,262"),
+   PATH("M172,255 C180,310 192,345 200,372 C208,345 220,310 228,255 Z"),
+   C(322,322,44),E(322,322,66,16,-18)]},
+ {id:"cat",name:"Cat Nap",emoji:"🐱",shapes:[
+   R(0,0,400,400),R(255,35,115,130,10),C(340,72,22),R(255,95,115,8),
+   E(195,345,165,42),E(185,285,115,62),C(105,225,58),
+   P("62,190 58,132 105,168"),P("148,190 152,132 105,168"),
+   E(72,200,16,26,-20),E(138,200,16,26,20),
+   C(85,222,8),C(125,222,8),E(105,245,10,7),
+   PATH("M295,300 C350,290 360,230 330,205 L312,222 C335,245 325,275 288,278 Z"),
+   E(150,335,34,15),E(235,335,34,15)]},
+ {id:"mandala",name:"Calm Mandala",emoji:"🪷",shapes:mandala()}
+];
+function shapeSVG(s,fill,idx){
+  var a='class="region" data-i="'+idx+'" fill="'+fill+'"';
+  if(s.t==="rect")return '<rect '+a+' x="'+s.x+'" y="'+s.y+'" width="'+s.w+'" height="'+s.h+'" rx="'+(s.rx||0)+'"/>';
+  if(s.t==="circle")return '<circle '+a+' cx="'+s.cx+'" cy="'+s.cy+'" r="'+s.r+'"/>';
+  if(s.t==="ellipse")return '<ellipse '+a+' cx="'+s.cx+'" cy="'+s.cy+'" rx="'+s.rx+'" ry="'+s.ry+'" transform="rotate('+(s.rot||0)+' '+s.cx+' '+s.cy+')"/>';
+  if(s.t==="polygon")return '<polygon '+a+' points="'+s.pts+'"/>';
+  return '<path '+a+' d="'+s.d+'"/>';
+}
+function sceneSVG(scene,fills){
+  var out='<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+scene.name+'">';
+  scene.shapes.forEach(function(s,i){out+=shapeSVG(s,(fills&&fills[i])||"#ffffff",i);});
+  return out+"</svg>";
+}
+function countFilled(scene,fills){
+  var n=0;scene.shapes.forEach(function(s,i){if(fills&&fills[i]&&fills[i]!=="#ffffff")n++;});return n;
+}
+function progress(scene,fills){return Math.round(100*countFilled(scene,fills)/scene.shapes.length);}
+if(typeof module!=="undefined"&&module.exports){module.exports={SCENES:SCENES,PALETTE:PALETTE,sceneSVG:sceneSVG,countFilled:countFilled,progress:progress};}
+
+/* ---------- UI ---------- */
+if(typeof document!=="undefined"&&document.getElementById){
+var $=function(id){return document.getElementById(id);};
+var store={get:function(k,d){try{var v=localStorage.getItem("colourcalm_"+k);return v?JSON.parse(v):d;}catch(e){return d;}},
+           set:function(k,v){try{localStorage.setItem("colourcalm_"+k,JSON.stringify(v));}catch(e){}}};
+var sound=store.get("sound",true),colour=PALETTE[0],scene=null,fills={},history=[],celebrated={};
+var AC=null;
+function beep(f){if(!sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+ var o=AC.createOscillator(),gn=AC.createGain();o.frequency.value=f;gn.gain.value=.05;
+ o.connect(gn);gn.connect(AC.destination);o.start();gn.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.14);o.stop(AC.currentTime+.15);}catch(e){}}
+function show(id){["menu","game","end"].forEach(function(x){$(x).classList.toggle("hidden",x!==id);});}
+function msg(t){$("msg").textContent=t;}
+function fillsFor(id){return store.get("fills_"+id,{});}
+function renderGallery(){
+  var gal=$("gallery");gal.innerHTML="";
+  SCENES.forEach(function(sc){
+    var f=fillsFor(sc.id),p=progress(sc,f);
+    var card=document.createElement("div");card.className="sceneCard";
+    card.innerHTML=sceneSVG(sc,f)+'<div class="name">'+sc.emoji+" "+sc.name+'</div><div class="prog">'+
+      (p===100?"★ Complete":p>0?p+"% coloured":"Tap to start")+"</div>";
+    card.onclick=function(){openScene(sc);};
+    gal.appendChild(card);
+  });
+  $("soundBtn").textContent=sound?"🔊":"🔇";
+}
+function renderPalette(){
+  var pal=$("palette");pal.innerHTML="";
+  PALETTE.forEach(function(c){
+    var b=document.createElement("button");b.className="swatch"+(c===colour?" on":"");
+    b.style.background=c;b.setAttribute("aria-label","Colour "+c);
+    b.onclick=function(){colour=c;renderPalette();beep(700);};
+    pal.appendChild(b);
+  });
+}
+function renderCanvas(){
+  $("canvasWrap").innerHTML=sceneSVG(scene,fills);
+  var p=progress(scene,fills);
+  $("hud").textContent=scene.name+" · "+p+"%"+(p===100?" ★":"");
+  document.querySelectorAll("#canvasWrap .region").forEach(function(el){
+    el.addEventListener("click",function(){fillRegion(+el.dataset.i);});
+  });
+}
+function openScene(sc){
+  scene=sc;fills=fillsFor(sc.id);history=[];
+  celebrated[sc.id]=progress(sc,fills)===100;
+  renderPalette();renderCanvas();show("game");
+  msg("Tap a colour, then tap part of the picture.");
+}
+function fillRegion(i){
+  if(fills[i]===colour)return;
+  history.push(JSON.stringify(fills));if(history.length>100)history.shift();
+  fills[i]=colour;store.set("fills_"+scene.id,fills);
+  if(navigator.vibrate)navigator.vibrate(10);
+  beep(520+((i*37)%300));renderCanvas();
+  var p=progress(scene,fills);
+  if(p===100&&!celebrated[scene.id]){
+    celebrated[scene.id]=true;
+    $("endStats").textContent=scene.emoji+" "+scene.name+" is fully coloured. Beautiful work!";
+    beep(1046);setTimeout(function(){beep(1318);},180);
+    setTimeout(function(){show("end");},450);
+  } else msg(p+"% coloured — lovely.");
+}
+$("undoBtn").onclick=function(){if(!history.length){msg("Nothing to undo.");return;}
+  fills=JSON.parse(history.pop());store.set("fills_"+scene.id,fills);renderCanvas();beep(400);};
+$("clearBtn").onclick=function(){history.push(JSON.stringify(fills));fills={};
+  store.set("fills_"+scene.id,fills);celebrated[scene.id]=false;renderCanvas();msg("Fresh page. Start again, calmly.");};
+$("saveBtn").onclick=function(){
+  try{
+    var svg=sceneSVG(scene,fills).replace("<svg ",'<svg width="1000" height="1000" ');
+    var img=new Image();
+    img.onload=function(){
+      var cv=document.createElement("canvas");cv.width=1000;cv.height=1000;
+      var ctx=cv.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,1000,1000);
+      ctx.drawImage(img,0,0,1000,1000);
+      var a=document.createElement("a");a.download="colour-calm-"+scene.id+".png";
+      a.href=cv.toDataURL("image/png");a.click();msg("Picture saved as a PNG download.");
+    };
+    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  }catch(e){msg("Saving is not available here — a screenshot works too.");}
+};
+$("soundBtn").onclick=function(){sound=!sound;store.set("sound",sound);renderGallery();};
+$("menuBtn").onclick=function(){renderGallery();show("menu");};
+$("endMenuBtn").onclick=function(){renderGallery();show("menu");};
+$("keepBtn").onclick=function(){show("game");renderCanvas();};
+renderGallery();show("menu");
+}
+</script></body></html>
